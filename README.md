@@ -11,16 +11,27 @@ A complete backend system for a bookstore management application with MySQL data
 
 ### **Database Schema**
 ```
-├── User (Base entity)
-│   ├── Customer (extends User)
-│   └── Admin (extends User)
-├── Book
-│   ├── Author (M:N relationship)
-│   └── Publisher
-├── Orders
-│   ├── Sales_Order (Customer purchases)
-│   └── Purchase_Order (Restocking from publishers)
-└── Cart (Temporary storage)
+User
+├── Admin
+│
+├── Customer
+│   └── Cart
+│
+Book
+├── BookAuthor (M:N bridge)
+│   └── Author
+│
+├── Publisher
+│
+├── Purchase_Order (Restocking)
+│
+Sales_Order
+├── Sales_Order_Item
+│   └── Book
+│
+Customer
+└── Sales_Order
+
 ```
 
 ### **Technology Stack**
@@ -41,10 +52,8 @@ backend/
 │   └── schema.sql            # Complete database schema (TODO)
 ├── queries/
 │   ├── __init__.py
-│   ├── book_queries.py
-│   ├── order_queries.py
 │   ├── report_queries.py     # All analytics queries
-│   └── user_queries.py
+│ 
 ├── services/
 │   ├── __init__.py
 │   ├── admin_service.py      # Admin operations
