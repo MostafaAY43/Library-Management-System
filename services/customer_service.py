@@ -427,7 +427,6 @@ def clear_cart_on_logout(customer_id):
     Returns:
         tuple: (success: bool, message: str)
     """
-    # 1. Connection
     conn = get_connection()
     if not conn:
         return False, "Database connection failed"
@@ -435,26 +434,23 @@ def clear_cart_on_logout(customer_id):
     cursor = conn.cursor()
     
     try:
-        # 2. The SQL Query
-        # Unlike 'remove_from_cart', we do NOT filter by ISBN. 
         # We delete everything that matches the CustomerID.
         query = "DELETE FROM Cart WHERE CustomerID = %s"
         
-        # 3. Execute
+        #  Execute
         cursor.execute(query, (customer_id,))
         
-        # 4. Commit
         # Since we are deleting data, we must save the changes.
         conn.commit()
         
         return True, "Cart cleared successfully"
             
     except Exception as e:
-        # 5. Rollback if something goes wrong
+        #  Rollback if something goes wrong
         conn.rollback()
         print(f"Error clearing cart: {e}")
         return False, f"Failed to clear cart: {str(e)}"
         
     finally:
-        # 6. Cleanup
+        #  Cleanup
         close_connection(conn, cursor)
