@@ -120,7 +120,6 @@ def update_profile(user_id, role, data):
     Returns:
         tuple: (success: bool, message: str)
     """
-    # 1. Connection & Validation
     conn = get_connection()
     if not conn:
         return False, "Database connection failed"
@@ -128,10 +127,10 @@ def update_profile(user_id, role, data):
     cursor = conn.cursor()
     
     try:
-        # 2. Start Transaction (CRITICAL: Because we update two tables)
+        #  Start Transaction since we are updating two tables so we update both at same instance 
         conn.start_transaction()
         
-        # 3. Update the 'User' table (The "Parent" table)
+        #  Updating the 'User' table (
         user_query = """
             UPDATE User 
             SET FName = %s, LName = %s, Email = %s, Phone = %s, Password = %s 
@@ -142,23 +141,122 @@ def update_profile(user_id, role, data):
             data['phone'], data['password'], user_id
         ))
 
-        # 4. Update the 'Customer' table 
-        # Only do this if the user role is 'customer'
+        #  Update the 'Customer' table address seperatley since the user only can do this 
         if role == 'customer':
             cust_query = "UPDATE Customer SET Address = %s WHERE UserID = %s"
             cursor.execute(cust_query, (data['address'], user_id))
 
-        # 5. Commit all changes together
+        #  Commit all changes together (transacion comment)
         conn.commit()
         return True, "Profile updated successfully"
             
     except Exception as e:
-        # 6. Rollback: If Step 3 works but Step 4 fails, Step 3 is undone!
+        #  Rollback if error happens 
         conn.rollback()
         print(f"Error updating profile: {e}")
         return False, f"Update failed: {str(e)}"
         
     finally:
-        # 7. Cleanup
+        # Cleanup
         close_connection(conn, cursor)
 
+## H5
+def search_books_filtered(search_term=None, category=None):
+    """
+    Searches for books with an optional category filter.
+    
+    Args:
+        search_term (str): The text to search for in Title, ISBN, or Author.
+        category (str): The specific category to filter by (Science, Art, etc.)
+        
+    Returns:
+        list: A list of book dictionaries.
+    """
+    conn = get_connection()
+    if not conn:
+        return []
+        
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        query = """
+        SELECT 
+            b.ISBN, b.Title, b.Price, b.Category, b.StockQuantity,
+            p.Name AS PublisherName,
+            GROUP_CONCAT(a.Name SEPARATOR ', ') AS Authors
+        FROM Book b
+        JOIN Publisher p ON b.PublisherID = p.PublisherID
+        LEFT JOIN BookAuthor ba ON b.ISBN = ba.ISBN
+        LEFT JOIN Author a ON ba.AuthorID = a.AuthorID
+        WHERE 1=1
+        """
+        params = []
+        # If a search term is provided, add the LIKE conditions
+        if search_term:
+            query += " AND (b.Title LIKE %s OR b.ISBN LIKE %s OR a.Name LIKE %s)"
+            term = f"%{search_term}%"
+            params.extend([term, term, term])
+
+        # If a category is selected, add the Category condition
+        if category and category != "All":
+            query += " AND b.Category = %s"
+            params.append(category)
+
+        # 3. Grouping and Execution
+        query += " GROUP BY b.ISBN ORDER BY b.Title"
+        
+        cursor.execute(query, tuple(params))
+        return cursor.fetchall()
+        
+    except Exception as e:
+        print(f"Error in filtered search: {e}")
+        return []
+    finally:
+        close_connection(conn, cursor)
+
+## H6
+def search_books_by_publisher(publisher_name):
+    """
+    Fetches all books belonging to a specific publisher.
+    
+    Args:
+        publisher_name (str): The name of the publisher to filter by.
+        
+    Returns:
+        list: A list of book dictionaries.
+    """
+    conn = get_connection()
+    if not conn:
+        return []
+        
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        #  joining Book and Publisher to filter by Publisher Name instead of ID
+        query = """
+        SELECT 
+            b.ISBN, b.Title, b.Price, b.Category, b.StockQuantity,
+            p.Name AS PublisherName,
+            GROUP_CONCAT(a.Name SEPARATOR ', ') AS Authors
+        FROM Book b
+        JOIN Publisher p ON b.PublisherID = p.PublisherID
+        LEFT JOIN BookAuthor ba ON b.ISBN = ba.ISBN
+        LEFT JOIN Author a ON ba.AuthorID = a.AuthorID
+        WHERE p.Name = %s
+        GROUP BY b.ISBN
+        ORDER BY b.Title
+        """
+        
+        # Execute with the publisher name parameter
+        cursor.execute(query, (publisher_name,))
+        
+        results = cursor.fetchall()
+        return results
+        
+    except Exception as e:
+        print(f"Error filtering by publisher: {e}")
+        return []
+        
+    finally:
+    
+        close_connection(conn, cursor)
