@@ -1,4 +1,4 @@
-
+USE bookstore;
 -- prevent_negative_stock trigger
 DELIMITER $$
 
