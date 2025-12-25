@@ -55,30 +55,30 @@ class CustomerService:
             return False, f"Registration failed: {str(e)}", None
         finally:
             close_connection(conn, cursor)
-    
+
     @staticmethod
     def login(username, password):
         """
         Authenticate user.
-        
+
         Args:
             username, password
-            
+
         Returns:
             Tuple (success: bool, user_data: dict or None, message: str)
         """
         conn = get_connection()
         if not conn:
             return False, None, "Database connection failed"
-            
+
         cursor = conn.cursor(dictionary=True)
-        
+
         try:
             query = """
             SELECT u.UserID, u.Username, u.FName, u.LName, u.Email, u.Phone,
                    CASE 
-                       WHEN c.UserID IS NOT NULL THEN 'customer'
                        WHEN a.UserID IS NOT NULL THEN 'admin'
+                       WHEN c.UserID IS NOT NULL THEN 'customer'
                        ELSE 'unknown'
                    END AS Role,
                    c.Address
@@ -87,15 +87,15 @@ class CustomerService:
             LEFT JOIN Admin a ON u.UserID = a.UserID
             WHERE u.Username = %s AND u.Password = %s
             """
-            
+
             cursor.execute(query, (username, password))
             user = cursor.fetchone()
-            
+
             if user:
                 return True, user, "Login successful"
             else:
                 return False, None, "Invalid username or password"
-                
+
         except Exception as e:
             print(f"Error during login: {e}")
             return False, None, f"Login error: {str(e)}"
