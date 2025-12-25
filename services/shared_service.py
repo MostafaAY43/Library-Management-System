@@ -105,3 +105,60 @@ def get_all_categories():
         List of category strings
     """
     return ['Science', 'Art', 'Religion', 'History', 'Geography']
+
+##H1
+def update_profile(user_id, role, data):
+    """
+    Updates profile and password for any user.
+    If the user is a customer, it also updates their address.
+    
+    Args:
+        user_id (int): The ID of the logged-in user.
+        role (str): 'customer' or 'admin'.
+        data (dict): {'fname', 'lname', 'email', 'phone', 'password', 'address'}
+        
+    Returns:
+        tuple: (success: bool, message: str)
+    """
+    # 1. Connection & Validation
+    conn = get_connection()
+    if not conn:
+        return False, "Database connection failed"
+        
+    cursor = conn.cursor()
+    
+    try:
+        # 2. Start Transaction (CRITICAL: Because we update two tables)
+        conn.start_transaction()
+        
+        # 3. Update the 'User' table (The "Parent" table)
+        user_query = """
+            UPDATE User 
+            SET FName = %s, LName = %s, Email = %s, Phone = %s, Password = %s 
+            WHERE UserID = %s
+        """
+        cursor.execute(user_query, (
+            data['fname'], data['lname'], data['email'], 
+            data['phone'], data['password'], user_id
+        ))
+
+        # 4. Update the 'Customer' table 
+        # Only do this if the user role is 'customer'
+        if role == 'customer':
+            cust_query = "UPDATE Customer SET Address = %s WHERE UserID = %s"
+            cursor.execute(cust_query, (data['address'], user_id))
+
+        # 5. Commit all changes together
+        conn.commit()
+        return True, "Profile updated successfully"
+            
+    except Exception as e:
+        # 6. Rollback: If Step 3 works but Step 4 fails, Step 3 is undone!
+        conn.rollback()
+        print(f"Error updating profile: {e}")
+        return False, f"Update failed: {str(e)}"
+        
+    finally:
+        # 7. Cleanup
+        close_connection(conn, cursor)
+
