@@ -1,9 +1,7 @@
-# app.py
-
 import tkinter as tk
-from tkinter import ttk, messagebox
+from tkinter import messagebox
 from session import Session
-from styles import COLORS, FONTS, apply_dark_theme
+from styles import COLORS, apply_dark_theme
 from gui.login_frame import LoginFrame
 from gui.admin_dashboard import AdminDashboard
 from gui.customer_dashboard import CustomerDashboard
