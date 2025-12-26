@@ -293,3 +293,172 @@ class AdminService:
             return False, None, f"Failed to add author: {str(e)}"
         finally:
             close_connection(conn, cursor)
+##H7
+def get_previous_month_sales():
+    """
+    Calculates the total sales and number of orders for the previous calendar month.
+    
+    Returns:
+        dict: {'total_revenue': 1250.50, 'order_count': 45}
+    """
+    conn = get_connection()
+    if not conn:
+        return {'total_revenue': 0, 'order_count': 0}
+        
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # 1. 'LAST_DAY(CURRENT_DATE - INTERVAL 1 MONTH)' gets the end of last month.
+        # 2. 'DATE_FORMAT(..., "%Y-%m-01")' gets the start of last month.
+        query = """
+        SELECT 
+            SUM(TotalAmount) AS total_revenue, 
+            COUNT(OrderID) AS order_count
+        FROM Sales_Order
+        WHERE Date >= DATE_FORMAT(CURRENT_DATE - INTERVAL 1 MONTH, '%Y-%m-01')
+          AND Date <= LAST_DAY(CURRENT_DATE - INTERVAL 1 MONTH)
+        """
+        
+        cursor.execute(query)
+        result = cursor.fetchone()
+        
+        # If there were no sales, SUM returns NULL. convert that to 0.
+        if result['total_revenue'] is None:
+            result['total_revenue'] = 0.0
+            
+        return result
+        
+    except Exception as e:
+        print(f"Error calculating monthly sales: {e}")
+        return {'total_revenue': 0, 'order_count': 0}
+        
+    finally:
+        close_connection(conn, cursor)
+
+def get_top_customers_last_3_months():
+    """
+    Identifies the top 5 customers who spent the most money in the last 3 months.
+    
+    Returns:
+        list: A list of dictionaries containing Customer Name and Total Spent.
+    """
+    conn = get_connection()
+    if not conn:
+        return []
+        
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # We join User and Sales_Order
+        # We filter for dates greater than 3 months ago
+        query = """
+        SELECT 
+            u.FName, 
+            u.LName, 
+            u.Email,
+            SUM(so.TotalAmount) AS total_spent,
+            COUNT(so.OrderID) AS number_of_orders
+        FROM User u
+        JOIN Sales_Order so ON u.UserID = so.CustomerID
+        WHERE so.Date >= CURRENT_DATE - INTERVAL 3 MONTH
+        GROUP BY u.UserID
+        ORDER BY total_spent DESC
+        LIMIT 5
+        """
+        
+        cursor.execute(query)
+        results = cursor.fetchall()
+        
+        return results
+        
+    except Exception as e:
+        print(f"Error fetching top customers: {e}")
+        return []
+        
+    finally:
+        close_connection(conn, cursor)
+##H8
+def get_top_10_books_3_months():
+    """
+    Identifies the 10 most popular books based on quantity sold in the last 3 months.
+    
+    Returns:
+        list: A list of dictionaries with Title, Author, and Total Sold.
+    """
+    conn = get_connection()
+    if not conn:
+        return []
+        
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # join Sales_Order_Item (to get quantities) 
+        # with Sales_Order (to filter by date) 
+        # and Book (to get the Title)
+        query = """
+        SELECT 
+            b.Title, 
+            b.ISBN,
+            SUM(soi.Quantity) AS total_sold
+        FROM Sales_Order_Item soi
+        JOIN Sales_Order so ON soi.OrderID = so.OrderID
+        JOIN Book b ON soi.ISBN = b.ISBN
+        WHERE so.Date >= CURRENT_DATE - INTERVAL 3 MONTH
+        GROUP BY b.ISBN, b.Title
+        ORDER BY total_sold DESC
+        LIMIT 10
+        """
+        
+        cursor.execute(query)
+        results = cursor.fetchall()
+        
+        return results
+        
+    except Exception as e:
+        print(f"Error fetching top books: {e}")
+        return []
+        
+    finally:
+        # 2. Cleanup
+        close_connection(conn, cursor)
+
+##H9
+def get_book_order_counts():
+    """
+    Retrieves a list of all books and the total number of unique orders 
+    each book has appeared in.
+    
+    Returns:
+        list: A list of dictionaries with Title, ISBN, and OrderCount.
+    """
+    conn = get_connection()
+    if not conn:
+        return []
+        
+    cursor = conn.cursor(dictionary=True)
+    
+    try:
+        # We count the number of distinct OrderIDs for each ISBN
+        query = """
+        SELECT 
+            b.Title, 
+            b.ISBN, 
+            COUNT(soi.OrderID) AS times_ordered
+        FROM Book b
+        LEFT JOIN Sales_Order_Item soi ON b.ISBN = soi.ISBN
+        GROUP BY b.ISBN, b.Title
+        ORDER BY times_ordered DESC
+        """
+        
+        cursor.execute(query)
+        results = cursor.fetchall()
+        
+        return results
+        
+    except Exception as e:
+        print(f"Error fetching book order counts: {e}")
+        return []
+        
+    finally:
+
+        close_connection(conn, cursor)
