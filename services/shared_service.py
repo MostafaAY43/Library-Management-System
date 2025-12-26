@@ -106,7 +106,6 @@ def get_all_categories():
     """
     return ['Science', 'Art', 'Religion', 'History', 'Geography']
 
-##H1
 def update_profile(user_id, role, data):
     """
     Updates profile and password for any user.
@@ -160,28 +159,26 @@ def update_profile(user_id, role, data):
         # Cleanup
         close_connection(conn, cursor)
 
-## H5
+
 def search_books_filtered(search_term=None, category=None):
     """
     Searches for books with an optional category filter.
-    
-    Args:
-        search_term (str): The text to search for in Title, ISBN, or Author.
-        category (str): The specific category to filter by (Science, Art, etc.)
-        
-    Returns:
-        list: A list of book dictionaries.
     """
     conn = get_connection()
     if not conn:
         return []
-        
+
     cursor = conn.cursor(dictionary=True)
-    
+
     try:
         query = """
         SELECT 
-            b.ISBN, b.Title, b.Price, b.Category, b.StockQuantity,
+            b.ISBN, 
+            b.Title, 
+            b.Price, 
+            b.Category, 
+            b.StockQuantity,
+            b.PublicationYear,
             p.Name AS PublisherName,
             GROUP_CONCAT(a.Name SEPARATOR ', ') AS Authors
         FROM Book b
@@ -191,72 +188,96 @@ def search_books_filtered(search_term=None, category=None):
         WHERE 1=1
         """
         params = []
-        # If a search term is provided, add the LIKE conditions
+
         if search_term:
             query += " AND (b.Title LIKE %s OR b.ISBN LIKE %s OR a.Name LIKE %s)"
             term = f"%{search_term}%"
             params.extend([term, term, term])
 
-        # If a category is selected, add the Category condition
         if category and category != "All":
             query += " AND b.Category = %s"
             params.append(category)
 
-        # 3. Grouping and Execution
         query += " GROUP BY b.ISBN ORDER BY b.Title"
-        
+
         cursor.execute(query, tuple(params))
         return cursor.fetchall()
-        
+
     except Exception as e:
         print(f"Error in filtered search: {e}")
         return []
     finally:
         close_connection(conn, cursor)
 
-## H6
+
 def search_books_by_publisher(publisher_name):
     """
     Fetches all books belonging to a specific publisher.
-    
-    Args:
-        publisher_name (str): The name of the publisher to filter by.
-        
-    Returns:
-        list: A list of book dictionaries.
     """
     conn = get_connection()
     if not conn:
         return []
-        
+
     cursor = conn.cursor(dictionary=True)
-    
+
     try:
-        #  joining Book and Publisher to filter by Publisher Name instead of ID
         query = """
         SELECT 
-            b.ISBN, b.Title, b.Price, b.Category, b.StockQuantity,
+            b.ISBN, 
+            b.Title, 
+            b.Price, 
+            b.Category, 
+            b.StockQuantity,
+            b.PublicationYear,
             p.Name AS PublisherName,
             GROUP_CONCAT(a.Name SEPARATOR ', ') AS Authors
         FROM Book b
         JOIN Publisher p ON b.PublisherID = p.PublisherID
         LEFT JOIN BookAuthor ba ON b.ISBN = ba.ISBN
         LEFT JOIN Author a ON ba.AuthorID = a.AuthorID
-        WHERE p.Name = %s
+        WHERE p.Name LIKE %s
         GROUP BY b.ISBN
         ORDER BY b.Title
         """
-        
-        # Execute with the publisher name parameter
-        cursor.execute(query, (publisher_name,))
-        
-        results = cursor.fetchall()
-        return results
-        
+
+        cursor.execute(query, (f"%{publisher_name}%",))
+        return cursor.fetchall()
+
     except Exception as e:
         print(f"Error filtering by publisher: {e}")
         return []
-        
     finally:
-    
+        close_connection(conn, cursor)
+
+
+def verify_password(user_id, password):
+    """
+    Verify if the provided password matches the user's current password.
+
+    Args:
+        user_id (int): The user's ID
+        password (str): The password to verify
+
+    Returns:
+        bool: True if password matches, False otherwise
+    """
+    conn = get_connection()
+    if not conn:
+        return False
+
+    cursor = conn.cursor()
+
+    try:
+        query = "SELECT Password FROM User WHERE UserID = %s"
+        cursor.execute(query, (user_id,))
+        result = cursor.fetchone()
+
+        if result and result[0] == password:
+            return True
+        return False
+
+    except Exception as e:
+        print(f"Error verifying password: {e}")
+        return False
+    finally:
         close_connection(conn, cursor)
