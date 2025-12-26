@@ -311,146 +311,146 @@ class CustomerService:
         finally:
             close_connection(conn, cursor)
 
-##H2
-def remove_from_cart(customer_id, isbn):
-    """
-    entire row removing from cart table 
-    Removes a specific book from a customer's shopping cart.
-    
-    Args:
-        customer_id (int): The ID of the logged-in customer.
-        isbn (str): The ISBN of the book to remove.
-        
-    Returns:
-        tuple: (success: bool, message: str)
-    """
-    # 1. Get the connection
-    conn = get_connection()
-    if not conn:
-        return False, "Database connection failed"
-        
-    # We don't need dictionary=True here because we aren't fetching data (SELECT)
-    cursor = conn.cursor()
-    
-    try:
-        # 2. Prepare the SQL Query
-        # We target the unique combination of Customer + Book
-        query = "DELETE FROM Cart WHERE CustomerID = %s AND ISBN = %s"
-        
-        # 3. Execute the query
-        cursor.execute(query, (customer_id, isbn))
-        
-        # 4. Commit the change
-        # Any change to data (INSERT, UPDATE, DELETE) must be committed
-        conn.commit()
-        
-        # 5. Check if anything actually happened
-        # cursor.rowcount tells us how many rows were deleted
-        if cursor.rowcount > 0:
-            return True, "Item removed from cart successfully."
-        else:
-            return False, "Item was not found in your cart."
-            
-    except Exception as e:
-        # 6. Rollback if the database throws an error
-        conn.rollback()
-        print(f"Error removing from cart: {e}")
-        return False, f"System error: {str(e)}"
-        
-    finally:
-        # 7. Cleanup
-        close_connection(conn, cursor)
-
-##H3
-def get_order_history(customer_id):
-    """
-    Fetches all past orders for a specific customer.
-    
-    Args:
-        customer_id (int): The ID of the customer
-        
-    Returns:
-        list: A list of dictionaries, where each dictionary is one row/item from an order.
-    """
-    # 1. Connection
-    conn = get_connection()
-    if not conn:
-        return []
-        
-    # We use dictionary=True so we can access results by column names (e.g., result['Title'])
-    cursor = conn.cursor(dictionary=True)
-    
-    try:
-        # 2. The JOIN Query
-        # This combines 3 tables to get a complete view of the history
-        query = """
-        SELECT 
-            so.OrderID, 
-            so.Date, 
-            so.TotalAmount, 
-            soi.ISBN, 
-            b.Title, 
-            soi.Quantity, 
-            soi.Price AS PriceAtPurchase
-        FROM Sales_Order so
-        JOIN Sales_Order_Item soi ON so.OrderID = soi.OrderID
-        JOIN Book b ON soi.ISBN = b.ISBN
-        WHERE so.CustomerID = %s
-        ORDER BY so.Date DESC, so.OrderID DESC
+    @staticmethod
+    def remove_from_cart(customer_id, isbn):
         """
-        
-        # 3. Execute
-        cursor.execute(query, (customer_id,))
-        
-        # 4. Fetch Results
-        results = cursor.fetchall()
-        
-        return results # Returns a list of all order items
-        
-    except Exception as e:
-        print(f"Error fetching order history: {e}")
-        return []
-        
-    finally:
-        # 5. Cleanup
-        close_connection(conn, cursor)
+        entire row removing from cart table
+        Removes a specific book from a customer's shopping cart.
 
-##H4
-def clear_cart_on_logout(customer_id):
-    """
-    Deletes all items from the Cart table for a specific customer.
-    This is usually called when the user logs out or completes a purchase.
-    
-    Args:
-        customer_id (int): The ID of the customer logging out.
-        
-    Returns:
-        tuple: (success: bool, message: str)
-    """
-    conn = get_connection()
-    if not conn:
-        return False, "Database connection failed"
-        
-    cursor = conn.cursor()
-    
-    try:
-        # We delete everything that matches the CustomerID.
-        query = "DELETE FROM Cart WHERE CustomerID = %s"
-        
-        #  Execute
-        cursor.execute(query, (customer_id,))
-        
-        # Since we are deleting data, we must save the changes.
-        conn.commit()
-        
-        return True, "Cart cleared successfully"
-            
-    except Exception as e:
-        #  Rollback if something goes wrong
-        conn.rollback()
-        print(f"Error clearing cart: {e}")
-        return False, f"Failed to clear cart: {str(e)}"
-        
-    finally:
-        #  Cleanup
-        close_connection(conn, cursor)
+        Args:
+            customer_id (int): The ID of the logged-in customer.
+            isbn (str): The ISBN of the book to remove.
+
+        Returns:
+            tuple: (success: bool, message: str)
+        """
+        # 1. Get the connection
+        conn = get_connection()
+        if not conn:
+            return False, "Database connection failed"
+
+        # We don't need dictionary=True here because we aren't fetching data (SELECT)
+        cursor = conn.cursor()
+
+        try:
+            # 2. Prepare the SQL Query
+            # We target the unique combination of Customer + Book
+            query = "DELETE FROM Cart WHERE CustomerID = %s AND ISBN = %s"
+
+            # 3. Execute the query
+            cursor.execute(query, (customer_id, isbn))
+
+            # 4. Commit the change
+            # Any change to data (INSERT, UPDATE, DELETE) must be committed
+            conn.commit()
+
+            # 5. Check if anything actually happened
+            # cursor.rowcount tells us how many rows were deleted
+            if cursor.rowcount > 0:
+                return True, "Item removed from cart successfully."
+            else:
+                return False, "Item was not found in your cart."
+
+        except Exception as e:
+            # 6. Rollback if the database throws an error
+            conn.rollback()
+            print(f"Error removing from cart: {e}")
+            return False, f"System error: {str(e)}"
+
+        finally:
+            # 7. Cleanup
+            close_connection(conn, cursor)
+
+    @staticmethod
+    def get_order_history(customer_id):
+        """
+        Fetches all past orders for a specific customer.
+
+        Args:
+            customer_id (int): The ID of the customer
+
+        Returns:
+            list: A list of dictionaries, where each dictionary is one row/item from an order.
+        """
+        # 1. Connection
+        conn = get_connection()
+        if not conn:
+            return []
+
+        # We use dictionary=True so we can access results by column names (e.g., result['Title'])
+        cursor = conn.cursor(dictionary=True)
+
+        try:
+            # 2. The JOIN Query
+            # This combines 3 tables to get a complete view of the history
+            query = """
+            SELECT 
+                so.OrderID, 
+                so.Date, 
+                so.TotalAmount, 
+                soi.ISBN, 
+                b.Title, 
+                soi.Quantity, 
+                soi.Price AS PriceAtPurchase
+            FROM Sales_Order so
+            JOIN Sales_Order_Item soi ON so.OrderID = soi.OrderID
+            JOIN Book b ON soi.ISBN = b.ISBN
+            WHERE so.CustomerID = %s
+            ORDER BY so.Date DESC, so.OrderID DESC
+            """
+
+            # 3. Execute
+            cursor.execute(query, (customer_id,))
+
+            # 4. Fetch Results
+            results = cursor.fetchall()
+
+            return results  # Returns a list of all order items
+
+        except Exception as e:
+            print(f"Error fetching order history: {e}")
+            return []
+
+        finally:
+            # 5. Cleanup
+            close_connection(conn, cursor)
+
+    @staticmethod
+    def clear_cart_on_logout(customer_id):
+        """
+        Deletes all items from the Cart table for a specific customer.
+        This is usually called when the user logs out or completes a purchase.
+
+        Args:
+            customer_id (int): The ID of the customer logging out.
+
+        Returns:
+            tuple: (success: bool, message: str)
+        """
+        conn = get_connection()
+        if not conn:
+            return False, "Database connection failed"
+
+        cursor = conn.cursor()
+
+        try:
+            # We delete everything that matches the CustomerID.
+            query = "DELETE FROM Cart WHERE CustomerID = %s"
+
+            #  Execute
+            cursor.execute(query, (customer_id,))
+
+            # Since we are deleting data, we must save the changes.
+            conn.commit()
+
+            return True, "Cart cleared successfully"
+
+        except Exception as e:
+            #  Rollback if something goes wrong
+            conn.rollback()
+            print(f"Error clearing cart: {e}")
+            return False, f"Failed to clear cart: {str(e)}"
+
+        finally:
+            #  Cleanup
+            close_connection(conn, cursor)

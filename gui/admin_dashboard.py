@@ -4,8 +4,13 @@ import tkinter as tk
 from tkinter import ttk, messagebox
 from session import Session
 from services.admin_service import AdminService
-from services.shared_service import search_books, get_book_details, get_all_categories
-from queries.report_queries import ReportQueries
+from services.shared_service import (
+    search_books,
+    get_book_details,
+    get_all_categories,
+    search_books_filtered,
+    search_books_by_publisher
+)
 from styles import COLORS, FONTS, HoverButton, ModernEntry, CardFrame, create_styled_text
 from datetime import datetime
 
@@ -17,12 +22,16 @@ class AdminDashboard(tk.Frame):
         super().__init__(parent, bg=COLORS['bg_dark'])
         self.app = app
 
+        # Configure grid weights for proper resizing
+        self.grid_rowconfigure(1, weight=1)
+        self.grid_columnconfigure(0, weight=1)
+
         # Create header
         self.create_header()
 
         # Create notebook (tabs)
         self.notebook = ttk.Notebook(self)
-        self.notebook.pack(fill="both", expand=True, padx=15, pady=(0, 15))
+        self.notebook.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 10))
 
         # Create tabs
         self.create_books_tab()
@@ -40,12 +49,12 @@ class AdminDashboard(tk.Frame):
 
     def create_header(self):
         """Create header with user info and logout."""
-        header = tk.Frame(self, bg=COLORS['bg_medium'], height=60)
-        header.pack(fill="x")
-        header.pack_propagate(False)
+        header = tk.Frame(self, bg=COLORS['bg_medium'], height=50)
+        header.grid(row=0, column=0, sticky="ew")
+        header.grid_propagate(False)
 
         header_inner = tk.Frame(header, bg=COLORS['bg_medium'])
-        header_inner.pack(fill="both", expand=True, padx=20, pady=10)
+        header_inner.pack(fill="both", expand=True, padx=15, pady=8)
 
         # Logo and title
         title_frame = tk.Frame(header_inner, bg=COLORS['bg_medium'])
@@ -53,30 +62,21 @@ class AdminDashboard(tk.Frame):
 
         tk.Label(
             title_frame,
-            text="📚",
-            font=('Segoe UI', 20),
-            bg=COLORS['bg_medium'],
-            fg=COLORS['text_primary']
-        ).pack(side="left", padx=(0, 10))
-
-        tk.Label(
-            title_frame,
-            text="ADMIN DASHBOARD",
-            font=('Segoe UI', 16, 'bold'),
+            text="📚 ADMIN DASHBOARD",
+            font=('Segoe UI', 14, 'bold'),
             bg=COLORS['bg_medium'],
             fg=COLORS['text_primary']
         ).pack(side="left")
 
-        # Admin badge
         tk.Label(
             title_frame,
             text="  ADMIN",
-            font=('Segoe UI', 9, 'bold'),
+            font=('Segoe UI', 8, 'bold'),
             bg=COLORS['accent_primary'],
             fg=COLORS['text_primary'],
-            padx=8,
-            pady=2
-        ).pack(side="left", padx=15)
+            padx=6,
+            pady=1
+        ).pack(side="left", padx=10)
 
         # Right side
         right_frame = tk.Frame(header_inner, bg=COLORS['bg_medium'])
@@ -85,10 +85,10 @@ class AdminDashboard(tk.Frame):
         tk.Label(
             right_frame,
             text=f"👤 {Session.get_full_name()}",
-            font=FONTS['body_bold'],
+            font=('Segoe UI', 10),
             bg=COLORS['bg_medium'],
             fg=COLORS['text_primary']
-        ).pack(side="left", padx=(0, 15))
+        ).pack(side="left", padx=(0, 10))
 
         HoverButton(
             right_frame,
@@ -96,8 +96,8 @@ class AdminDashboard(tk.Frame):
             command=self.app.logout,
             bg=COLORS['accent_danger'],
             hover_bg='#ff6b81',
-            padx=15,
-            pady=6,
+            padx=12,
+            pady=4,
             font=('Segoe UI', 9, 'bold')
         ).pack(side="right")
 
@@ -108,225 +108,198 @@ class AdminDashboard(tk.Frame):
         books_frame = tk.Frame(self.notebook, bg=COLORS['bg_dark'])
         self.notebook.add(books_frame, text="  📖 Books  ")
 
-        # Two columns layout
-        columns_frame = tk.Frame(books_frame, bg=COLORS['bg_dark'])
-        columns_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        # Configure grid
+        books_frame.grid_rowconfigure(1, weight=1)
+        books_frame.grid_columnconfigure(0, weight=1)
+        books_frame.grid_columnconfigure(1, weight=1)
 
-        # Left column - Add Book
-        left_col = tk.Frame(columns_frame, bg=COLORS['bg_dark'])
-        left_col.pack(side="left", fill="both", expand=True, padx=(0, 5))
+        # ===== TOP ROW: ADD & MODIFY =====
+        top_frame = tk.Frame(books_frame, bg=COLORS['bg_dark'])
+        top_frame.grid(row=0, column=0, columnspan=2, sticky="ew", padx=5, pady=5)
+        top_frame.grid_columnconfigure(0, weight=1)
+        top_frame.grid_columnconfigure(1, weight=1)
 
-        # Add Book Card
-        add_card = CardFrame(left_col)
-        add_card.pack(fill="x", pady=(0, 10))
+        # ----- ADD BOOK CARD -----
+        add_card = CardFrame(top_frame)
+        add_card.grid(row=0, column=0, sticky="nsew", padx=(0, 3), pady=0)
 
         tk.Label(
-            add_card,
-            text="➕ Add New Book",
-            font=FONTS['subheading'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['accent_primary']
-        ).pack(anchor="w", pady=(0, 15))
+            add_card, text="➕ Add New Book", font=('Segoe UI', 11, 'bold'),
+            bg=COLORS['bg_card'], fg=COLORS['accent_primary']
+        ).grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 8))
 
-        # Book form fields
         self.book_entries = {}
-
-        fields = [
-            ("ISBN:", "isbn"),
-            ("Title:", "title"),
-            ("Year:", "year"),
-            ("Price:", "price"),
-            ("Stock:", "stock"),
-            ("Threshold:", "threshold"),
-            ("Publisher ID:", "publisher_id"),
-            ("Author IDs:", "author_ids"),
+        add_fields = [
+            ("ISBN:", "isbn", 0, 0), ("Title:", "title", 0, 2),
+            ("Year:", "year", 1, 0), ("Price:", "price", 1, 2),
+            ("Stock:", "stock", 2, 0), ("Threshold:", "threshold", 2, 2),
+            ("Publisher ID:", "publisher_id", 3, 0), ("Author IDs:", "author_ids", 3, 2),
         ]
 
-        for label, field in fields:
-            row = tk.Frame(add_card, bg=COLORS['bg_card'])
-            row.pack(fill="x", pady=3)
-
-            tk.Label(
-                row,
-                text=label,
-                font=FONTS['body'],
-                bg=COLORS['bg_card'],
-                fg=COLORS['text_secondary'],
-                width=12,
-                anchor="e"
-            ).pack(side="left")
-
-            entry = ModernEntry(row, width=20)
-            entry.pack(side="left", padx=5, ipady=4)
+        for label, field, row, col in add_fields:
+            tk.Label(add_card, text=label, font=('Segoe UI', 9), bg=COLORS['bg_card'],
+                     fg=COLORS['text_secondary']).grid(row=row + 1, column=col, sticky="e", padx=(5, 2), pady=2)
+            entry = ModernEntry(add_card, width=14)
+            entry.grid(row=row + 1, column=col + 1, sticky="w", padx=(0, 10), pady=2, ipady=2)
             self.book_entries[field] = entry
 
-        # Category dropdown
-        cat_row = tk.Frame(add_card, bg=COLORS['bg_card'])
-        cat_row.pack(fill="x", pady=3)
-
-        tk.Label(
-            cat_row,
-            text="Category:",
-            font=FONTS['body'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['text_secondary'],
-            width=12,
-            anchor="e"
-        ).pack(side="left")
-
+        # Category
+        tk.Label(add_card, text="Category:", font=('Segoe UI', 9), bg=COLORS['bg_card'],
+                 fg=COLORS['text_secondary']).grid(row=5, column=0, sticky="e", padx=(5, 2), pady=2)
         self.category_var = tk.StringVar()
         categories = get_all_categories()
-        cat_combo = ttk.Combobox(cat_row, textvariable=self.category_var,
-                                 values=categories, state="readonly", width=18)
-        cat_combo.pack(side="left", padx=5)
+        cat_combo = ttk.Combobox(add_card, textvariable=self.category_var,
+                                 values=categories, state="readonly", width=12)
+        cat_combo.grid(row=5, column=1, sticky="w", pady=2)
         if categories:
             cat_combo.current(0)
 
         HoverButton(
-            add_card,
-            text="➕ ADD BOOK",
-            command=self.add_book,
-            bg=COLORS['accent_success'],
-            hover_bg='#00e676',
-            padx=20,
-            pady=10
-        ).pack(pady=(15, 0))
+            add_card, text="➕ ADD", command=self.add_book,
+            bg=COLORS['accent_success'], hover_bg='#00e676', padx=15, pady=5
+        ).grid(row=5, column=2, columnspan=2, pady=5)
 
-        # Modify Stock Card
-        modify_card = CardFrame(left_col)
-        modify_card.pack(fill="x")
+        # ----- MODIFY BOOK CARD -----
+        modify_card = CardFrame(top_frame)
+        modify_card.grid(row=0, column=1, sticky="nsew", padx=(3, 0), pady=0)
 
         tk.Label(
-            modify_card,
-            text="📝 Modify Book Stock",
-            font=FONTS['subheading'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['accent_primary']
-        ).pack(anchor="w", pady=(0, 15))
+            modify_card, text="📝 Modify Book", font=('Segoe UI', 11, 'bold'),
+            bg=COLORS['bg_card'], fg=COLORS['accent_primary']
+        ).grid(row=0, column=0, columnspan=4, sticky="w", pady=(0, 8))
 
-        # ISBN row
-        isbn_row = tk.Frame(modify_card, bg=COLORS['bg_card'])
-        isbn_row.pack(fill="x", pady=5)
-
-        tk.Label(
-            isbn_row,
-            text="ISBN:",
-            font=FONTS['body'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['text_secondary'],
-            width=12,
-            anchor="e"
-        ).pack(side="left")
-
-        self.modify_isbn_entry = ModernEntry(isbn_row, width=15)
-        self.modify_isbn_entry.pack(side="left", padx=5, ipady=4)
+        # ISBN Search
+        tk.Label(modify_card, text="Find ISBN:", font=('Segoe UI', 9), bg=COLORS['bg_card'],
+                 fg=COLORS['text_secondary']).grid(row=1, column=0, sticky="e", padx=(5, 2))
+        self.modify_isbn_entry = ModernEntry(modify_card, width=12)
+        self.modify_isbn_entry.grid(row=1, column=1, sticky="w", padx=(0, 5), ipady=2)
+        self.modify_isbn_entry.bind("<Return>", lambda e: self.find_book_to_modify())
 
         HoverButton(
-            isbn_row,
-            text="🔍 FIND",
-            command=self.find_book_to_modify,
-            bg=COLORS['bg_light'],
-            hover_bg=COLORS['border_light'],
-            padx=10,
-            pady=4
-        ).pack(side="left", padx=5)
+            modify_card, text="🔍", command=self.find_book_to_modify,
+            bg=COLORS['bg_light'], hover_bg=COLORS['border_light'], padx=8, pady=2
+        ).grid(row=1, column=2, sticky="w")
 
-        # Current stock display
-        self.current_stock_label = tk.Label(
-            modify_card,
-            text="Current Stock: -",
-            font=FONTS['body'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['text_secondary']
+        self.current_book_label = tk.Label(
+            modify_card, text="", font=('Segoe UI', 8),
+            bg=COLORS['bg_card'], fg=COLORS['text_muted']
         )
-        self.current_stock_label.pack(pady=10)
+        self.current_book_label.grid(row=1, column=3, sticky="w", padx=5)
 
-        # New stock row
-        stock_row = tk.Frame(modify_card, bg=COLORS['bg_card'])
-        stock_row.pack(fill="x", pady=5)
+        # Modify fields
+        self.modify_entries = {}
+        modify_fields = [
+            ("Title:", "Title", 2, 0), ("Year:", "PublicationYear", 2, 2),
+            ("Price:", "Price", 3, 0), ("Stock:", "StockQuantity", 3, 2),
+            ("Threshold:", "ThresholdQuantity", 4, 0), ("Publisher ID:", "PublisherID", 4, 2),
+        ]
 
-        tk.Label(
-            stock_row,
-            text="New Stock:",
-            font=FONTS['body'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['text_secondary'],
-            width=12,
-            anchor="e"
-        ).pack(side="left")
+        for label, field, row, col in modify_fields:
+            tk.Label(modify_card, text=label, font=('Segoe UI', 9), bg=COLORS['bg_card'],
+                     fg=COLORS['text_secondary']).grid(row=row, column=col, sticky="e", padx=(5, 2), pady=2)
+            entry = ModernEntry(modify_card, width=14)
+            entry.grid(row=row, column=col + 1, sticky="w", padx=(0, 10), pady=2, ipady=2)
+            self.modify_entries[field] = entry
 
-        self.new_stock_entry = ModernEntry(stock_row, width=10)
-        self.new_stock_entry.pack(side="left", padx=5, ipady=4)
+        # Modify Category
+        tk.Label(modify_card, text="Category:", font=('Segoe UI', 9), bg=COLORS['bg_card'],
+                 fg=COLORS['text_secondary']).grid(row=5, column=0, sticky="e", padx=(5, 2), pady=2)
+        self.modify_category_var = tk.StringVar()
+        self.modify_cat_combo = ttk.Combobox(modify_card, textvariable=self.modify_category_var,
+                                             values=categories, state="readonly", width=12)
+        self.modify_cat_combo.grid(row=5, column=1, sticky="w", pady=2)
 
         HoverButton(
-            modify_card,
-            text="💾 UPDATE STOCK",
-            command=self.update_stock,
-            padx=20,
-            pady=10
-        ).pack(pady=(15, 0))
+            modify_card, text="💾 SAVE", command=self.save_book_changes,
+            bg=COLORS['accent_success'], hover_bg='#00e676', padx=15, pady=5
+        ).grid(row=5, column=2, columnspan=2, pady=5)
 
-        # Right column - Search
-        right_col = tk.Frame(columns_frame, bg=COLORS['bg_dark'])
-        right_col.pack(side="right", fill="both", expand=True, padx=(5, 0))
+        self.current_modify_isbn = None
 
-        # Search Card
-        search_card = CardFrame(right_col)
-        search_card.pack(fill="x", pady=(0, 10))
+        # ===== BOTTOM ROW: SEARCH RESULTS =====
+        search_frame = CardFrame(books_frame)
+        search_frame.grid(row=1, column=0, columnspan=2, sticky="nsew", padx=5, pady=(0, 5))
 
-        tk.Label(
-            search_card,
-            text="🔍 Search Books",
-            font=FONTS['subheading'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['accent_primary']
-        ).pack(anchor="w", pady=(0, 10))
+        # Search header row
+        search_header = tk.Frame(search_frame, bg=COLORS['bg_card'])
+        search_header.pack(fill="x", pady=(0, 5))
 
-        search_row = tk.Frame(search_card, bg=COLORS['bg_card'])
-        search_row.pack(fill="x")
+        tk.Label(search_header, text="🔍", font=('Segoe UI', 12),
+                 bg=COLORS['bg_card'], fg=COLORS['accent_primary']).pack(side="left")
 
-        self.admin_search_entry = ModernEntry(search_row, width=25)
-        self.admin_search_entry.pack(side="left", padx=(0, 10), ipady=6)
+        self.admin_search_entry = ModernEntry(search_header, width=20)
+        self.admin_search_entry.pack(side="left", padx=(10, 5), ipady=3)
         self.admin_search_entry.bind("<Return>", lambda e: self.admin_search_books())
 
-        HoverButton(
-            search_row,
-            text="🔍 SEARCH",
-            command=self.admin_search_books,
-            padx=15,
-            pady=8
-        ).pack(side="left", padx=(0, 5))
+        HoverButton(search_header, text="SEARCH", command=self.admin_search_books,
+                    padx=8, pady=3).pack(side="left", padx=2)
 
-        HoverButton(
-            search_row,
-            text="⚠️ LOW STOCK",
-            command=self.show_low_stock,
-            bg=COLORS['accent_warning'],
-            hover_bg='#ffca28',
-            fg=COLORS['text_dark'],
-            padx=15,
-            pady=8
-        ).pack(side="left")
+        HoverButton(search_header, text="ALL", command=self.show_all_books,
+                    bg=COLORS['bg_light'], hover_bg=COLORS['border_light'],
+                    padx=8, pady=3).pack(side="left", padx=2)
 
-        # Results treeview
-        tree_frame = tk.Frame(right_col, bg=COLORS['border'])
-        tree_frame.pack(fill="both", expand=True)
+        HoverButton(search_header, text="⚠️ LOW STOCK", command=self.show_low_stock,
+                    bg=COLORS['accent_warning'], hover_bg='#ffca28',
+                    fg=COLORS['text_dark'], padx=8, pady=3).pack(side="left", padx=2)
 
-        columns = ("ISBN", "Title", "Stock", "Threshold")
-        self.admin_books_tree = ttk.Treeview(tree_frame, columns=columns,
-                                             show="headings", height=15)
+        # Filter row
+        filter_row = tk.Frame(search_frame, bg=COLORS['bg_card'])
+        filter_row.pack(fill="x", pady=(0, 8))
+
+        tk.Label(filter_row, text="Category:", font=('Segoe UI', 9),
+                 bg=COLORS['bg_card'], fg=COLORS['text_secondary']).pack(side="left")
+
+        self.search_category_var = tk.StringVar(value="All")
+        search_categories = ["All"] + get_all_categories()
+        search_cat_combo = ttk.Combobox(filter_row, textvariable=self.search_category_var,
+                                        values=search_categories, state="readonly", width=10)
+        search_cat_combo.pack(side="left", padx=5)
+        search_cat_combo.bind("<<ComboboxSelected>>", lambda e: self.admin_search_books())
+
+        tk.Label(filter_row, text="Publisher:", font=('Segoe UI', 9),
+                 bg=COLORS['bg_card'], fg=COLORS['text_secondary']).pack(side="left", padx=(15, 0))
+
+        self.search_publisher_entry = ModernEntry(filter_row, width=15)
+        self.search_publisher_entry.pack(side="left", padx=5, ipady=3)
+
+        HoverButton(filter_row, text="FILTER", command=self.filter_by_publisher,
+                    bg=COLORS['accent_secondary'], hover_bg='#0fb9aa',
+                    padx=8, pady=3).pack(side="left", padx=5)
+
+        # Hint
+        tk.Label(filter_row, text="💡 Double-click to edit", font=('Segoe UI', 8),
+                 bg=COLORS['bg_card'], fg=COLORS['text_muted']).pack(side="right")
+
+        # Treeview - UPDATED COLUMNS with Year and Publisher
+        tree_container = tk.Frame(search_frame, bg=COLORS['border'])
+        tree_container.pack(fill="both", expand=True)
+
+        columns = ("ISBN", "Title", "Author", "Category", "Year", "Publisher", "Price", "Stock", "Threshold")
+        self.admin_books_tree = ttk.Treeview(tree_container, columns=columns, show="headings")
 
         self.admin_books_tree.heading("ISBN", text="ISBN")
         self.admin_books_tree.heading("Title", text="Title")
+        self.admin_books_tree.heading("Author", text="Author")
+        self.admin_books_tree.heading("Category", text="Category")
+        self.admin_books_tree.heading("Year", text="Year")
+        self.admin_books_tree.heading("Publisher", text="Publisher")
+        self.admin_books_tree.heading("Price", text="Price")
         self.admin_books_tree.heading("Stock", text="Stock")
-        self.admin_books_tree.heading("Threshold", text="Threshold")
+        self.admin_books_tree.heading("Threshold", text="Thresh")
 
-        self.admin_books_tree.column("ISBN", width=130)
-        self.admin_books_tree.column("Title", width=180)
-        self.admin_books_tree.column("Stock", width=60)
-        self.admin_books_tree.column("Threshold", width=80)
+        self.admin_books_tree.column("ISBN", width=90)
+        self.admin_books_tree.column("Title", width=140)
+        self.admin_books_tree.column("Author", width=100)
+        self.admin_books_tree.column("Category", width=65)
+        self.admin_books_tree.column("Year", width=45)
+        self.admin_books_tree.column("Publisher", width=90)
+        self.admin_books_tree.column("Price", width=55)
+        self.admin_books_tree.column("Stock", width=45)
+        self.admin_books_tree.column("Threshold", width=50)
 
-        scrollbar = ttk.Scrollbar(tree_frame, orient="vertical", command=self.admin_books_tree.yview)
+        self.admin_books_tree.bind("<Double-1>", self.on_book_double_click)
+
+        scrollbar = ttk.Scrollbar(tree_container, orient="vertical", command=self.admin_books_tree.yview)
         self.admin_books_tree.configure(yscrollcommand=scrollbar.set)
 
         self.admin_books_tree.pack(side="left", fill="both", expand=True)
@@ -360,10 +333,12 @@ class AdminDashboard(tk.Frame):
                 messagebox.showinfo("Success", "✅ " + message)
                 for entry in self.book_entries.values():
                     entry.delete(0, tk.END)
+                # Refresh the book list
+                self.show_all_books()
             else:
                 messagebox.showerror("Error", message)
 
-        except ValueError as e:
+        except ValueError:
             messagebox.showerror("Error", "Please enter valid numeric values")
 
     def find_book_to_modify(self):
@@ -375,78 +350,195 @@ class AdminDashboard(tk.Frame):
 
         book = get_book_details(isbn)
         if book:
-            self.current_stock_label.config(
-                text=f"📦 Stock: {book['StockQuantity']}  |  ⚠️ Threshold: {book['ThresholdQuantity']}",
-                fg=COLORS['text_primary']
-            )
-            self.new_stock_entry.delete(0, tk.END)
-            self.new_stock_entry.insert(0, str(book['StockQuantity']))
-        else:
-            self.current_stock_label.config(text="❌ Book not found", fg=COLORS['accent_danger'])
+            self.current_modify_isbn = isbn
+            title_display = book['Title'][:20] + "..." if len(book['Title']) > 20 else book['Title']
+            self.current_book_label.config(text=f"✅ {title_display}", fg=COLORS['accent_success'])
 
-    def update_stock(self):
-        """Update book stock."""
-        isbn = self.modify_isbn_entry.get().strip()
-        if not isbn:
-            messagebox.showwarning("Warning", "Please enter an ISBN and find the book first")
+            self.modify_entries['Title'].delete(0, tk.END)
+            self.modify_entries['Title'].insert(0, book.get('Title', ''))
+
+            self.modify_entries['PublicationYear'].delete(0, tk.END)
+            self.modify_entries['PublicationYear'].insert(0, str(book.get('PublicationYear', '')))
+
+            self.modify_entries['Price'].delete(0, tk.END)
+            self.modify_entries['Price'].insert(0, str(book.get('Price', '')))
+
+            self.modify_entries['StockQuantity'].delete(0, tk.END)
+            self.modify_entries['StockQuantity'].insert(0, str(book.get('StockQuantity', '')))
+
+            self.modify_entries['ThresholdQuantity'].delete(0, tk.END)
+            self.modify_entries['ThresholdQuantity'].insert(0, str(book.get('ThresholdQuantity', '')))
+
+            self.modify_entries['PublisherID'].delete(0, tk.END)
+            self.modify_entries['PublisherID'].insert(0, str(book.get('PublisherID', '')))
+
+            if book.get('Category'):
+                self.modify_category_var.set(book['Category'])
+        else:
+            self.current_modify_isbn = None
+            self.current_book_label.config(text="❌ Not found", fg=COLORS['accent_danger'])
+            for entry in self.modify_entries.values():
+                entry.delete(0, tk.END)
+            self.modify_category_var.set('')
+
+    def save_book_changes(self):
+        """Save modifications to the book."""
+        if not self.current_modify_isbn:
+            messagebox.showwarning("Warning", "Please find a book first")
             return
 
         try:
-            new_stock = int(self.new_stock_entry.get().strip())
+            updates = {}
+
+            title = self.modify_entries['Title'].get().strip()
+            if title:
+                updates['Title'] = title
+
+            year_str = self.modify_entries['PublicationYear'].get().strip()
+            if year_str:
+                updates['PublicationYear'] = int(year_str)
+
+            price_str = self.modify_entries['Price'].get().strip()
+            if price_str:
+                updates['Price'] = float(price_str)
+
+            stock_str = self.modify_entries['StockQuantity'].get().strip()
+            if stock_str:
+                updates['StockQuantity'] = int(stock_str)
+
+            threshold_str = self.modify_entries['ThresholdQuantity'].get().strip()
+            if threshold_str:
+                updates['ThresholdQuantity'] = int(threshold_str)
+
+            publisher_str = self.modify_entries['PublisherID'].get().strip()
+            if publisher_str:
+                updates['PublisherID'] = int(publisher_str)
+
+            category = self.modify_category_var.get()
+            if category:
+                updates['Category'] = category
+
+            if not updates:
+                messagebox.showwarning("Warning", "No changes to save")
+                return
+
+            success, message = AdminService.modify_book(self.current_modify_isbn, updates)
+
+            if success:
+                messagebox.showinfo("Success", "✅ " + message)
+                self.find_book_to_modify()
+                # Refresh the book list
+                self.admin_search_books()
+            else:
+                messagebox.showerror("Error", message)
+
         except ValueError:
-            messagebox.showerror("Error", "Please enter a valid stock quantity")
+            messagebox.showerror("Error", "Please enter valid numeric values")
+
+    def on_book_double_click(self, event):
+        """Handle double-click on book to load for editing."""
+        selected = self.admin_books_tree.selection()
+        if not selected:
             return
 
-        success, message = AdminService.modify_book(isbn, {'StockQuantity': new_stock})
+        item = self.admin_books_tree.item(selected[0])
+        isbn = item['values'][0]
 
-        if success:
-            messagebox.showinfo("Success", "✅ " + message)
-            self.find_book_to_modify()
-        else:
-            messagebox.showerror("Error", message)
+        self.modify_isbn_entry.delete(0, tk.END)
+        self.modify_isbn_entry.insert(0, isbn)
+        self.find_book_to_modify()
+
+    def show_all_books(self):
+        """Show all books without filters."""
+        self.admin_search_entry.delete(0, tk.END)
+        self.search_category_var.set("All")
+        self.search_publisher_entry.delete(0, tk.END)
+        books = search_books_filtered()
+        self.display_admin_books(books)
 
     def admin_search_books(self):
-        """Search books in admin panel."""
+        """Search books with category filter."""
         term = self.admin_search_entry.get().strip()
-        if not term:
-            messagebox.showwarning("Warning", "Please enter a search term")
+        category = self.search_category_var.get()
+
+        books = search_books_filtered(
+            search_term=term if term else None,
+            category=category if category != "All" else None
+        )
+        self.display_admin_books(books)
+
+        if not books:
+            messagebox.showinfo("Search", "No books found matching your criteria")
+
+    def filter_by_publisher(self):
+        """Filter books by publisher name."""
+        publisher = self.search_publisher_entry.get().strip()
+        if not publisher:
+            messagebox.showwarning("Warning", "Please enter a publisher name")
             return
 
-        books = search_books(term)
+        books = search_books_by_publisher(publisher)
+        self.display_admin_books(books)
 
+        if not books:
+            messagebox.showinfo("Search", f"No books found from publisher '{publisher}'")
+
+    def display_admin_books(self, books):
+        """Display books in admin treeview with all columns."""
+        # Clear existing items
         for item in self.admin_books_tree.get_children():
             self.admin_books_tree.delete(item)
 
         for book in books:
+            # Check for low stock
+            stock = book.get('StockQuantity', 0)
+            # Get threshold - need to fetch it if not in search results
+            threshold = book.get('ThresholdQuantity', 0)
+
+            # If threshold not in results, we need to get it
+            if threshold == 0 and stock > 0:
+                # Try to get full book details for threshold
+                full_book = get_book_details(book['ISBN'])
+                if full_book:
+                    threshold = full_book.get('ThresholdQuantity', 0)
+
             tags = ()
-            if book['StockQuantity'] < book['ThresholdQuantity']:
+            if stock < threshold:
                 tags = ('low_stock',)
 
             self.admin_books_tree.insert("", "end", values=(
-                book['ISBN'],
-                book['Title'],
-                book['StockQuantity'],
-                book['ThresholdQuantity']
+                book.get('ISBN', ''),
+                book.get('Title', ''),
+                book.get('Authors', 'Unknown'),
+                book.get('Category', 'N/A'),
+                book.get('PublicationYear', 'N/A'),
+                book.get('PublisherName', 'Unknown'),
+                f"${book.get('Price', 0):.2f}",
+                stock,
+                threshold
             ), tags=tags)
 
         self.admin_books_tree.tag_configure('low_stock', background=COLORS['accent_danger'])
 
-        if not books:
-            messagebox.showinfo("Search", "No books found")
-
     def show_low_stock(self):
         """Show books below threshold."""
-        low_stock = ReportQueries.get_low_stock_books()
+        low_stock = AdminService.get_low_stock_books()
 
+        # Clear existing items
         for item in self.admin_books_tree.get_children():
             self.admin_books_tree.delete(item)
 
         for book in low_stock:
             self.admin_books_tree.insert("", "end", values=(
-                book['ISBN'],
-                book['Title'],
-                book['StockQuantity'],
-                book['ThresholdQuantity']
+                book.get('ISBN', ''),
+                book.get('Title', ''),
+                book.get('Authors', 'Unknown'),
+                book.get('Category', 'N/A'),
+                book.get('PublicationYear', 'N/A'),
+                book.get('PublisherName', 'Unknown'),
+                f"${book.get('Price', 0):.2f}",
+                book.get('StockQuantity', 0),
+                book.get('ThresholdQuantity', 0)
             ), tags=('low_stock',))
 
         self.admin_books_tree.tag_configure('low_stock', background=COLORS['accent_danger'])
@@ -461,76 +553,66 @@ class AdminDashboard(tk.Frame):
         orders_frame = tk.Frame(self.notebook, bg=COLORS['bg_dark'])
         self.notebook.add(orders_frame, text="  📦 Orders  ")
 
+        orders_frame.grid_rowconfigure(1, weight=1)
+        orders_frame.grid_columnconfigure(0, weight=1)
+
         # Header
         header_frame = tk.Frame(orders_frame, bg=COLORS['bg_dark'])
-        header_frame.pack(fill="x", padx=10, pady=(15, 10))
+        header_frame.grid(row=0, column=0, sticky="ew", padx=10, pady=(10, 5))
 
         tk.Label(
             header_frame,
             text="📦 Pending Purchase Orders",
-            font=FONTS['subheading'],
+            font=('Segoe UI', 12, 'bold'),
             bg=COLORS['bg_dark'],
             fg=COLORS['text_primary']
         ).pack(side="left")
 
         tk.Label(
             header_frame,
-            text="Orders placed to publishers for restocking inventory",
-            font=FONTS['small'],
+            text="Orders placed to publishers for restocking",
+            font=('Segoe UI', 9),
             bg=COLORS['bg_dark'],
             fg=COLORS['text_muted']
         ).pack(side="left", padx=15)
 
+        # Buttons on right
+        HoverButton(
+            header_frame, text="✅ CONFIRM SELECTED", command=self.confirm_order,
+            bg=COLORS['accent_success'], hover_bg='#00e676', padx=12, pady=5
+        ).pack(side="right", padx=(5, 0))
+
+        HoverButton(
+            header_frame, text="🔄 REFRESH", command=self.refresh_orders,
+            bg=COLORS['bg_light'], hover_bg=COLORS['border_light'], padx=12, pady=5
+        ).pack(side="right")
+
         # Treeview
         tree_frame = tk.Frame(orders_frame, bg=COLORS['border'])
-        tree_frame.pack(fill="both", expand=True, padx=10)
+        tree_frame.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 10))
 
-        columns = ("ID", "ISBN", "Title", "Quantity", "Date", "Publisher")
-        self.orders_tree = ttk.Treeview(tree_frame, columns=columns, show="headings", height=18)
+        columns = ("ID", "ISBN", "Title", "Qty", "Date", "Publisher")
+        self.orders_tree = ttk.Treeview(tree_frame, columns=columns, show="headings")
 
         self.orders_tree.heading("ID", text="Order ID")
         self.orders_tree.heading("ISBN", text="ISBN")
         self.orders_tree.heading("Title", text="Book Title")
-        self.orders_tree.heading("Quantity", text="Qty")
+        self.orders_tree.heading("Qty", text="Qty")
         self.orders_tree.heading("Date", text="Date")
         self.orders_tree.heading("Publisher", text="Publisher")
 
-        self.orders_tree.column("ID", width=70)
-        self.orders_tree.column("ISBN", width=130)
+        self.orders_tree.column("ID", width=60)
+        self.orders_tree.column("ISBN", width=110)
         self.orders_tree.column("Title", width=200)
-        self.orders_tree.column("Quantity", width=60)
-        self.orders_tree.column("Date", width=100)
-        self.orders_tree.column("Publisher", width=180)
+        self.orders_tree.column("Qty", width=50)
+        self.orders_tree.column("Date", width=90)
+        self.orders_tree.column("Publisher", width=150)
 
         scrollbar = ttk.Scrollbar(tree_frame, orient="vertical", command=self.orders_tree.yview)
         self.orders_tree.configure(yscrollcommand=scrollbar.set)
 
         self.orders_tree.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
-
-        # Buttons
-        btn_frame = tk.Frame(orders_frame, bg=COLORS['bg_dark'])
-        btn_frame.pack(fill="x", padx=10, pady=15)
-
-        HoverButton(
-            btn_frame,
-            text="🔄 REFRESH",
-            command=self.refresh_orders,
-            bg=COLORS['bg_light'],
-            hover_bg=COLORS['border_light'],
-            padx=20,
-            pady=10
-        ).pack(side="left", padx=(0, 10))
-
-        HoverButton(
-            btn_frame,
-            text="✅ CONFIRM SELECTED ORDER",
-            command=self.confirm_order,
-            bg=COLORS['accent_success'],
-            hover_bg='#00e676',
-            padx=20,
-            pady=10
-        ).pack(side="left")
 
     def refresh_orders(self):
         """Refresh pending orders list."""
@@ -578,101 +660,85 @@ class AdminDashboard(tk.Frame):
         reports_frame = tk.Frame(self.notebook, bg=COLORS['bg_dark'])
         self.notebook.add(reports_frame, text="  📊 Reports  ")
 
-        # Report selection card
-        select_card = CardFrame(reports_frame)
-        select_card.pack(fill="x", padx=10, pady=10)
+        reports_frame.grid_rowconfigure(1, weight=1)
+        reports_frame.grid_columnconfigure(0, weight=1)
+
+        # Top section: Report selection and parameters
+        top_card = CardFrame(reports_frame)
+        top_card.grid(row=0, column=0, sticky="ew", padx=10, pady=10)
+
+        # Report selection header
+        header_row = tk.Frame(top_card, bg=COLORS['bg_card'])
+        header_row.pack(fill="x", pady=(0, 10))
 
         tk.Label(
-            select_card,
-            text="📊 Select Report Type",
-            font=FONTS['subheading'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['accent_primary']
-        ).pack(anchor="w", pady=(0, 15))
+            header_row, text="📊 Select Report", font=('Segoe UI', 11, 'bold'),
+            bg=COLORS['bg_card'], fg=COLORS['accent_primary']
+        ).pack(side="left")
 
-        # Report type buttons
-        btn_frame = tk.Frame(select_card, bg=COLORS['bg_card'])
+        # Parameters frame (on the right)
+        self.params_frame = tk.Frame(header_row, bg=COLORS['bg_card'])
+        self.params_frame.pack(side="right")
+
+        HoverButton(
+            header_row, text="📊 GENERATE", command=self.generate_report,
+            padx=15, pady=5
+        ).pack(side="right", padx=(0, 10))
+
+        # Report buttons
+        btn_frame = tk.Frame(top_card, bg=COLORS['bg_card'])
         btn_frame.pack(fill="x")
 
-        self.report_var = tk.StringVar(value="monthly_sales")
+        self.report_var = tk.StringVar(value="prev_month")
 
         report_buttons = [
-            ("📅 Monthly Sales", "monthly_sales"),
+            ("📅 Prev Month", "prev_month"),
             ("📆 Daily Sales", "daily_sales"),
-            ("👥 Top 5 Customers", "top_customers"),
-            ("📚 Top 10 Books", "top_books"),
-            ("📦 Order Count", "order_count"),
+            ("👥 Top Customers", "top_customers"),
+            ("📚 Top Books", "top_books"),
             ("⚠️ Low Stock", "low_stock"),
+            ("🔢 Book Orders", "book_order_count"),
         ]
 
         for text, value in report_buttons:
             btn = HoverButton(
-                btn_frame,
-                text=text,
+                btn_frame, text=text,
                 command=lambda v=value: self.select_report(v),
-                bg=COLORS['bg_light'] if value != "monthly_sales" else COLORS['accent_primary'],
+                bg=COLORS['accent_primary'] if value == "prev_month" else COLORS['bg_light'],
                 hover_bg=COLORS['accent_hover'],
-                padx=12,
-                pady=8,
-                font=('Segoe UI', 9)
+                padx=8, pady=4, font=('Segoe UI', 9)
             )
-            btn.pack(side="left", padx=(0, 8))
+            btn.pack(side="left", padx=(0, 4))
             btn.report_value = value
 
         self.report_buttons = btn_frame.winfo_children()
+        self.update_report_params()
 
-        # Parameters frame
-        params_card = CardFrame(reports_frame)
-        params_card.pack(fill="x", padx=10, pady=(0, 10))
+        # Results section
+        results_frame = tk.Frame(reports_frame, bg=COLORS['bg_dark'])
+        results_frame.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 10))
+        results_frame.grid_rowconfigure(1, weight=1)
+        results_frame.grid_columnconfigure(0, weight=1)
 
         tk.Label(
-            params_card,
-            text="⚙️ Parameters",
-            font=FONTS['subheading'],
-            bg=COLORS['bg_card'],
-            fg=COLORS['accent_primary']
-        ).pack(anchor="w", pady=(0, 10))
+            results_frame, text="📋 Report Results", font=('Segoe UI', 10, 'bold'),
+            bg=COLORS['bg_dark'], fg=COLORS['text_primary']
+        ).grid(row=0, column=0, sticky="nw", pady=(0, 5))
 
-        self.params_frame = tk.Frame(params_card, bg=COLORS['bg_card'])
-        self.params_frame.pack(fill="x")
+        text_frame = tk.Frame(results_frame, bg=COLORS['border'])
+        text_frame.grid(row=1, column=0, sticky="nsew")
 
-        HoverButton(
-            params_card,
-            text="📊 GENERATE REPORT",
-            command=self.generate_report,
-            padx=25,
-            pady=10
-        ).pack(pady=(15, 0))
-
-        # Results frame
-        results_label = tk.Label(
-            reports_frame,
-            text="📋 Report Results",
-            font=FONTS['subheading'],
-            bg=COLORS['bg_dark'],
-            fg=COLORS['text_primary']
-        )
-        results_label.pack(anchor="w", padx=10, pady=(10, 5))
-
-        # Text widget for results
-        text_frame = tk.Frame(reports_frame, bg=COLORS['border'])
-        text_frame.pack(fill="both", expand=True, padx=10, pady=(0, 10))
-
-        self.report_text = create_styled_text(text_frame, height=15, width=80)
+        self.report_text = create_styled_text(text_frame, height=20, width=80)
         scrollbar = ttk.Scrollbar(text_frame, orient="vertical", command=self.report_text.yview)
         self.report_text.configure(yscrollcommand=scrollbar.set)
 
         self.report_text.pack(side="left", fill="both", expand=True)
         scrollbar.pack(side="right", fill="y")
 
-        # Initialize params
-        self.update_report_params()
-
     def select_report(self, report_type):
         """Select report type and update UI."""
         self.report_var.set(report_type)
 
-        # Update button styles
         for btn in self.report_buttons:
             if hasattr(btn, 'report_value'):
                 if btn.report_value == report_type:
@@ -691,52 +757,14 @@ class AdminDashboard(tk.Frame):
 
         report_type = self.report_var.get()
 
-        if report_type == "monthly_sales":
+        if report_type == "daily_sales":
             tk.Label(
-                self.params_frame,
-                text="Year:",
-                font=FONTS['body'],
-                bg=COLORS['bg_card'],
-                fg=COLORS['text_secondary']
+                self.params_frame, text="Date:", font=('Segoe UI', 9),
+                bg=COLORS['bg_card'], fg=COLORS['text_secondary']
             ).pack(side="left", padx=(0, 5))
-
-            self.year_entry = ModernEntry(self.params_frame, width=8)
-            self.year_entry.pack(side="left", padx=5, ipady=4)
-            self.year_entry.insert(0, str(datetime.now().year))
-
-            tk.Label(
-                self.params_frame,
-                text="Month:",
-                font=FONTS['body'],
-                bg=COLORS['bg_card'],
-                fg=COLORS['text_secondary']
-            ).pack(side="left", padx=(15, 5))
-
-            self.month_entry = ModernEntry(self.params_frame, width=5)
-            self.month_entry.pack(side="left", padx=5, ipady=4)
-            self.month_entry.insert(0, str(datetime.now().month))
-
-        elif report_type == "daily_sales":
-            tk.Label(
-                self.params_frame,
-                text="Date (YYYY-MM-DD):",
-                font=FONTS['body'],
-                bg=COLORS['bg_card'],
-                fg=COLORS['text_secondary']
-            ).pack(side="left", padx=(0, 5))
-
-            self.date_entry = ModernEntry(self.params_frame, width=15)
-            self.date_entry.pack(side="left", padx=5, ipady=4)
+            self.date_entry = ModernEntry(self.params_frame, width=12)
+            self.date_entry.pack(side="left", ipady=2)
             self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
-
-        else:
-            tk.Label(
-                self.params_frame,
-                text="No parameters needed for this report",
-                font=FONTS['small'],
-                bg=COLORS['bg_card'],
-                fg=COLORS['text_muted']
-            ).pack(side="left")
 
     def generate_report(self):
         """Generate selected report."""
@@ -744,26 +772,17 @@ class AdminDashboard(tk.Frame):
         self.report_text.delete(1.0, tk.END)
 
         try:
-            if report_type == "monthly_sales":
-                year = int(self.year_entry.get())
-                month = int(self.month_entry.get())
-                result = ReportQueries.monthly_sales(year, month)
-
+            if report_type == "prev_month":
+                result = AdminService.get_previous_month_sales()
                 self.report_text.insert(tk.END, f"{'═' * 50}\n")
-                self.report_text.insert(tk.END, f"  📅 MONTHLY SALES REPORT ({year}-{month:02d})\n")
+                self.report_text.insert(tk.END, f"  📅 PREVIOUS MONTH SALES REPORT\n")
                 self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
-
-                if result and 'error' not in result:
-                    self.report_text.insert(tk.END, f"  📦 Total Orders:    {result.get('TotalOrders', 0)}\n")
-                    self.report_text.insert(tk.END, f"  💰 Total Revenue:   ${result.get('TotalRevenue', 0):.2f}\n")
-                    self.report_text.insert(tk.END, f"  📚 Books Sold:      {result.get('TotalBooksSold', 0)}\n")
-                else:
-                    self.report_text.insert(tk.END, "  No sales data for this period\n")
+                self.report_text.insert(tk.END, f"  💰 Total Revenue:   ${result.get('total_revenue', 0):.2f}\n")
+                self.report_text.insert(tk.END, f"  📦 Total Orders:    {result.get('order_count', 0)}\n")
 
             elif report_type == "daily_sales":
                 date = self.date_entry.get()
-                results = ReportQueries.daily_sales(date)
-
+                results = AdminService.get_daily_sales(date)
                 self.report_text.insert(tk.END, f"{'═' * 50}\n")
                 self.report_text.insert(tk.END, f"  📆 DAILY SALES REPORT ({date})\n")
                 self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
@@ -772,63 +791,43 @@ class AdminDashboard(tk.Frame):
                     for order in results:
                         self.report_text.insert(tk.END, f"  🧾 Order #{order['OrderID']}\n")
                         self.report_text.insert(tk.END, f"     Customer: {order['FName']} {order['LName']}\n")
-                        self.report_text.insert(tk.END, f"     Items: {order['ItemsCount']}\n")
-                        self.report_text.insert(tk.END, f"     Total: ${order['TotalAmount']:.2f}\n\n")
+                        self.report_text.insert(tk.END,
+                                                f"     Items: {order['ItemsCount']}  |  Total: ${order['TotalAmount']:.2f}\n\n")
                 else:
                     self.report_text.insert(tk.END, "  No sales on this date\n")
 
             elif report_type == "top_customers":
-                results = ReportQueries.top_5_customers()
-
+                results = AdminService.get_top_customers_last_3_months()
                 self.report_text.insert(tk.END, f"{'═' * 50}\n")
-                self.report_text.insert(tk.END, f"  👥 TOP 5 CUSTOMERS\n")
+                self.report_text.insert(tk.END, f"  👥 TOP 5 CUSTOMERS (Last 3 Months)\n")
                 self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
 
                 if results:
-                    for i, customer in enumerate(results, 1):
+                    for i, c in enumerate(results, 1):
+                        medal = '🥇' if i == 1 else '🥈' if i == 2 else '🥉' if i == 3 else f"  {i}."
+                        self.report_text.insert(tk.END, f"  {medal} {c['FName']} {c['LName']}\n")
                         self.report_text.insert(tk.END,
-                                                f"  {'🥇' if i == 1 else '🥈' if i == 2 else '🥉' if i == 3 else '  ' + str(i) + '.'} {customer['FName']} {customer['LName']}\n")
-                        self.report_text.insert(tk.END, f"      📧 {customer['Email']}\n")
-                        self.report_text.insert(tk.END, f"      📦 Orders: {customer['TotalOrders']}\n")
-                        self.report_text.insert(tk.END, f"      💰 Total Spent: ${customer['TotalSpent']:.2f}\n\n")
+                                                f"      📧 {c['Email']}  |  📦 {c['number_of_orders']} orders  |  💰 ${c['total_spent']:.2f}\n\n")
                 else:
-                    self.report_text.insert(tk.END, "  No customer data available\n")
+                    self.report_text.insert(tk.END, "  No customer data\n")
 
             elif report_type == "top_books":
-                results = ReportQueries.top_10_books()
-
+                results = AdminService.get_top_10_books_3_months()
                 self.report_text.insert(tk.END, f"{'═' * 50}\n")
-                self.report_text.insert(tk.END, f"  📚 TOP 10 SELLING BOOKS\n")
+                self.report_text.insert(tk.END, f"  📚 TOP 10 SELLING BOOKS (Last 3 Months)\n")
                 self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
 
                 if results:
                     for i, book in enumerate(results, 1):
                         medal = '🥇' if i == 1 else '🥈' if i == 2 else '🥉' if i == 3 else f"  {i}."
                         self.report_text.insert(tk.END, f"  {medal} {book['Title']}\n")
-                        self.report_text.insert(tk.END, f"      ISBN: {book['ISBN']}\n")
-                        self.report_text.insert(tk.END, f"      Category: {book['Category']}\n")
-                        self.report_text.insert(tk.END, f"      📦 Sold: {book['TotalSold']}\n")
-                        self.report_text.insert(tk.END, f"      💰 Revenue: ${book['TotalRevenue']:.2f}\n\n")
+                        self.report_text.insert(tk.END,
+                                                f"      ISBN: {book['ISBN']}  |  📦 Sold: {book['total_sold']}\n\n")
                 else:
-                    self.report_text.insert(tk.END, "  No sales data available\n")
-
-            elif report_type == "order_count":
-                results = ReportQueries.purchase_order_count()
-
-                self.report_text.insert(tk.END, f"{'═' * 50}\n")
-                self.report_text.insert(tk.END, f"  📦 PURCHASE ORDER COUNT\n")
-                self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
-
-                if results:
-                    for status, count in results.items():
-                        icon = '⏳' if status == 'Pending' else '✅'
-                        self.report_text.insert(tk.END, f"  {icon} {status}: {count} orders\n")
-                else:
-                    self.report_text.insert(tk.END, "  No purchase orders\n")
+                    self.report_text.insert(tk.END, "  No sales data\n")
 
             elif report_type == "low_stock":
-                results = ReportQueries.get_low_stock_books()
-
+                results = AdminService.get_low_stock_books()
                 self.report_text.insert(tk.END, f"{'═' * 50}\n")
                 self.report_text.insert(tk.END, f"  ⚠️ LOW STOCK BOOKS\n")
                 self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
@@ -836,13 +835,25 @@ class AdminDashboard(tk.Frame):
                 if results:
                     for book in results:
                         self.report_text.insert(tk.END, f"  ⚠️ {book['Title']}\n")
-                        self.report_text.insert(tk.END, f"      ISBN: {book['ISBN']}\n")
                         self.report_text.insert(tk.END,
-                                                f"      📦 Stock: {book['StockQuantity']} / Threshold: {book['ThresholdQuantity']}\n")
-                        self.report_text.insert(tk.END, f"      ❗ Needed: {book['Needed']}\n")
-                        self.report_text.insert(tk.END, f"      🏢 Publisher: {book['Publisher']}\n\n")
+                                                f"      ISBN: {book['ISBN']}  |  Stock: {book['StockQuantity']}/{book['ThresholdQuantity']}  |  Need: {book['Needed']}\n\n")
                 else:
                     self.report_text.insert(tk.END, "  ✅ All books are well stocked!\n")
 
+            elif report_type == "book_order_count":
+                results = AdminService.get_book_order_counts()
+                self.report_text.insert(tk.END, f"{'═' * 50}\n")
+                self.report_text.insert(tk.END, f"  🔢 BOOK ORDER COUNTS\n")
+                self.report_text.insert(tk.END, f"{'═' * 50}\n\n")
+
+                if results:
+                    for book in results:
+                        count = book['times_ordered']
+                        icon = '🔥' if count >= 5 else '📖' if count >= 1 else '📕'
+                        self.report_text.insert(tk.END, f"  {icon} {book['Title']}\n")
+                        self.report_text.insert(tk.END, f"      ISBN: {book['ISBN']}  |  📦 Ordered: {count} times\n\n")
+                else:
+                    self.report_text.insert(tk.END, "  No order data\n")
+
         except Exception as e:
-            self.report_text.insert(tk.END, f"  ❌ Error generating report: {str(e)}\n")
+            self.report_text.insert(tk.END, f"  ❌ Error: {str(e)}\n")
