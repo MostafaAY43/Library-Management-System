@@ -27,7 +27,7 @@ BEGIN
         INSERT INTO Purchase_Order
         (ISBN, PublisherID, Quantity, Date, Status)
         VALUES
-        (NEW.ISBN, NEW.PublisherID, 10, CURDATE(), 'Pending');
+        (NEW.ISBN, NEW.PublisherID, (NEW.ThresholdQuantity - NEW.StockQuantity) + 50, CURDATE(), 'Pending');
 
     END IF;
 END$$
