@@ -1,15 +1,6 @@
 from db.connection import get_connection, close_connection
 
 def search_books(search_term):
-    """
-    Search books by ISBN (exact) or title/author (partial).
-    
-    Args:
-        search_term: String to search for
-        
-    Returns:
-        List of book dictionaries or empty list if no results
-    """
     conn = get_connection()
     if not conn:
         return []
@@ -54,15 +45,6 @@ def search_books(search_term):
         close_connection(conn, cursor)
 
 def get_book_details(isbn):
-    """
-    Get complete details for a specific book.
-    
-    Args:
-        isbn: Book ISBN
-        
-    Returns:
-        Dictionary with book details or None if not found
-    """
     conn = get_connection()
     if not conn:
         return None
@@ -98,27 +80,10 @@ def get_book_details(isbn):
         close_connection(conn, cursor)
 
 def get_all_categories():
-    """
-    Get all available book categories.
-    
-    Returns:
-        List of category strings
-    """
     return ['Science', 'Art', 'Religion', 'History', 'Geography']
 
 def update_profile(user_id, role, data):
-    """
-    Updates profile and password for any user.
-    If the user is a customer, it also updates their address.
-    
-    Args:
-        user_id (int): The ID of the logged-in user.
-        role (str): 'customer' or 'admin'.
-        data (dict): {'fname', 'lname', 'email', 'phone', 'password', 'address'}
-        
-    Returns:
-        tuple: (success: bool, message: str)
-    """
+
     conn = get_connection()
     if not conn:
         return False, "Database connection failed"
@@ -161,9 +126,7 @@ def update_profile(user_id, role, data):
 
 
 def search_books_filtered(search_term=None, category=None):
-    """
-    Searches for books with an optional category filter.
-    """
+
     conn = get_connection()
     if not conn:
         return []
@@ -211,9 +174,7 @@ def search_books_filtered(search_term=None, category=None):
 
 
 def search_books_by_publisher(publisher_name):
-    """
-    Fetches all books belonging to a specific publisher.
-    """
+
     conn = get_connection()
     if not conn:
         return []
@@ -251,16 +212,7 @@ def search_books_by_publisher(publisher_name):
 
 
 def verify_password(user_id, password):
-    """
-    Verify if the provided password matches the user's current password.
 
-    Args:
-        user_id (int): The user's ID
-        password (str): The password to verify
-
-    Returns:
-        bool: True if password matches, False otherwise
-    """
     conn = get_connection()
     if not conn:
         return False

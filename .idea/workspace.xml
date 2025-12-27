@@ -5,13 +5,14 @@
   </component>
   <component name="ChangeListManager">
     <list default="true" id="9b007aa0-57ee-4c55-9532-68c9b5027ed9" name="Changes" comment="">
+      <change beforePath="$PROJECT_DIR$/.env" beforeDir="false" afterPath="$PROJECT_DIR$/.env" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/.idea/workspace.xml" beforeDir="false" afterPath="$PROJECT_DIR$/.idea/workspace.xml" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/app.py" beforeDir="false" afterPath="$PROJECT_DIR$/app.py" afterDir="false" />
       <change beforePath="$PROJECT_DIR$/db/connection.py" beforeDir="false" afterPath="$PROJECT_DIR$/db/connection.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gui/admin_dashboard.py" beforeDir="false" afterPath="$PROJECT_DIR$/gui/admin_dashboard.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gui/customer_dashboard.py" beforeDir="false" afterPath="$PROJECT_DIR$/gui/customer_dashboard.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/gui/login_frame.py" beforeDir="false" afterPath="$PROJECT_DIR$/gui/login_frame.py" afterDir="false" />
-      <change beforePath="$PROJECT_DIR$/styles.py" beforeDir="false" afterPath="$PROJECT_DIR$/styles.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/admin_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/services/admin_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/customer_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/services/customer_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/services/shared_service.py" beforeDir="false" afterPath="$PROJECT_DIR$/services/shared_service.py" afterDir="false" />
+      <change beforePath="$PROJECT_DIR$/session.py" beforeDir="false" afterPath="$PROJECT_DIR$/session.py" afterDir="false" />
     </list>
     <option name="SHOW_DIALOG" value="false" />
     <option name="HIGHLIGHT_CONFLICTS" value="true" />
@@ -107,7 +108,11 @@
       <workItem from="1766624827400" duration="7611000" />
       <workItem from="1766752842973" duration="111000" />
       <workItem from="1766769790999" duration="65000" />
-      <workItem from="1766770050172" duration="5825000" />
+      <workItem from="1766770050172" duration="6527000" />
+      <workItem from="1766778111593" duration="466000" />
+      <workItem from="1766820910461" duration="1254000" />
+      <workItem from="1766822207805" duration="192000" />
+      <workItem from="1766822410796" duration="165000" />
     </task>
     <servers />
   </component>
@@ -118,7 +123,7 @@
     <SUITE FILE_PATH="coverage/Library_Management_System$connection.coverage" NAME="connection Coverage Results" MODIFIED="1766627769637" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/db" />
     <SUITE FILE_PATH="coverage/Library_Management_System_iml$admin_dashboard.coverage" NAME="admin_dashboard Coverage Results" MODIFIED="1766759065473" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/gui" />
     <SUITE FILE_PATH="coverage/Library_Management_System$main.coverage" NAME="main Coverage Results" MODIFIED="1766627808421" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
-    <SUITE FILE_PATH="coverage/Library_Management_System$app.coverage" NAME="app Coverage Results" MODIFIED="1766775300255" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
+    <SUITE FILE_PATH="coverage/Library_Management_System$app.coverage" NAME="app Coverage Results" MODIFIED="1766778149202" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
     <SUITE FILE_PATH="coverage/Library_Management_System$populate_database.coverage" NAME="populate_database Coverage Results" MODIFIED="1766630172276" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$" />
     <SUITE FILE_PATH="coverage/Library_Management_System_iml$admin_service.coverage" NAME="admin_service Coverage Results" MODIFIED="1766766501683" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/services" />
     <SUITE FILE_PATH="coverage/Library_Management_System$customer_service.coverage" NAME="customer_service Coverage Results" MODIFIED="1766629110254" SOURCE_PROVIDER="com.intellij.coverage.DefaultCoverageFileProvider" RUNNER="coverage.py" COVERAGE_BY_TEST_ENABLED="false" COVERAGE_TRACING_ENABLED="false" WORKING_DIRECTORY="$PROJECT_DIR$/services" />

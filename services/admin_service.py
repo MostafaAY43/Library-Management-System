@@ -5,15 +5,7 @@ class AdminService:
     @staticmethod
     def add_book(isbn, title, publication_year, price, category,
                  stock_quantity, threshold_quantity, publisher_id, author_ids):
-        """
-        Add a new book to the system.
 
-        Args:
-            Book details and list of author_ids
-
-        Returns:
-            Tuple (success: bool, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, "Database connection failed"
@@ -77,16 +69,7 @@ class AdminService:
 
     @staticmethod
     def modify_book(isbn, updates):
-        """
-        Modify book details.
 
-        Args:
-            isbn: Book ISBN
-            updates: Dictionary of fields to update
-
-        Returns:
-            Tuple (success: bool, message: str)
-        """
         if not updates:
             return False, "No updates provided"
 
@@ -133,15 +116,7 @@ class AdminService:
 
     @staticmethod
     def confirm_purchase_order(purchase_order_id):
-        """
-        Confirm a pending purchase order.
 
-        Args:
-            purchase_order_id
-
-        Returns:
-            Tuple (success: bool, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, "Database connection failed"
@@ -187,12 +162,6 @@ class AdminService:
 
     @staticmethod
     def get_pending_purchase_orders():
-        """
-        Get all pending purchase orders.
-
-        Returns:
-            List of purchase orders with details
-        """
         conn = get_connection()
         if not conn:
             return []
@@ -229,15 +198,7 @@ class AdminService:
 
     @staticmethod
     def add_publisher(name, address, phone_number):
-        """
-        Add a new publisher.
 
-        Args:
-            name, address, phone_number
-
-        Returns:
-            Tuple (success: bool, publisher_id: int or None, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, None, "Database connection failed"
@@ -264,15 +225,7 @@ class AdminService:
 
     @staticmethod
     def add_author(name):
-        """
-        Add a new author.
 
-        Args:
-            name
-
-        Returns:
-            Tuple (success: bool, author_id: int or None, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, None, "Database connection failed"
@@ -296,15 +249,7 @@ class AdminService:
 
     @staticmethod
     def get_daily_sales(date):
-        """
-        Get sales for a specific day.
 
-        Args:
-            date (string in 'YYYY-MM-DD' format)
-
-        Returns:
-            List of orders for that day
-        """
         conn = get_connection()
         if not conn:
             return []
@@ -341,12 +286,7 @@ class AdminService:
             close_connection(conn, cursor)
     @staticmethod
     def get_previous_month_sales():
-        """
-        Calculates the total sales and number of orders for the previous calendar month.
 
-        Returns:
-            dict: {'total_revenue': 1250.50, 'order_count': 45}
-        """
         conn = get_connection()
         if not conn:
             return {'total_revenue': 0, 'order_count': 0}
@@ -383,12 +323,7 @@ class AdminService:
 
     @staticmethod
     def get_top_customers_last_3_months():
-        """
-        Identifies the top 5 customers who spent the most money in the last 3 months.
 
-        Returns:
-            list: A list of dictionaries containing Customer Name and Total Spent.
-        """
         conn = get_connection()
         if not conn:
             return []
@@ -427,12 +362,7 @@ class AdminService:
 
     @staticmethod
     def get_top_10_books_3_months():
-        """
-        Identifies the 10 most popular books based on quantity sold in the last 3 months.
 
-        Returns:
-            list: A list of dictionaries with Title, Author, and Total Sold.
-        """
         conn = get_connection()
         if not conn:
             return []
@@ -472,13 +402,7 @@ class AdminService:
 
     @staticmethod
     def get_book_order_counts():
-        """
-        Retrieves a list of all books and the total number of purchase orders
-        placed to publishers for each book.
 
-        Returns:
-            list: A list of dictionaries with Title, ISBN, and times_ordered.
-        """
         conn = get_connection()
         if not conn:
             return []
@@ -514,12 +438,7 @@ class AdminService:
 
     @staticmethod
     def get_low_stock_books():
-        """
-        Get books that are below threshold with full details.
 
-        Returns:
-            List of low stock books with all details
-        """
         conn = get_connection()
         if not conn:
             return []

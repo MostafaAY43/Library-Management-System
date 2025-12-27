@@ -6,17 +6,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 def get_connection():
-    """
-    Establishes and returns a connection to the MySQL database.
-    
-    Returns:
-        connection object or None if connection fails
-    """
     try:
         connection = mysql.connector.connect(
             host=os.getenv('DB_HOST', 'localhost'),
             user=os.getenv('DB_USER', 'root'),
-            password=os.getenv('DB_PASSWORD', ''),
+            password=os.getenv('DB_PASSWORD', 'REDACTED'),
             database=os.getenv('DB_NAME', ''),
             autocommit=False  
         )
@@ -30,13 +24,6 @@ def get_connection():
         return None
 
 def close_connection(connection, cursor=None):
-    """
-    Safely closes database connections.
-    
-    Args:
-        connection: Database connection object
-        cursor: Cursor object (optional)
-    """
     try:
         if cursor:
             cursor.close()

@@ -8,7 +8,6 @@ from gui.customer_dashboard import CustomerDashboard
 
 
 class BookstoreApp:
-    """Main application class."""
 
     def __init__(self):
         self.root = tk.Tk()
@@ -36,7 +35,6 @@ class BookstoreApp:
         self.show_login()
 
     def center_window(self):
-        """Center the window on screen."""
         self.root.update_idletasks()
         width = 1100
         height = 750
@@ -45,13 +43,11 @@ class BookstoreApp:
         self.root.geometry(f"{width}x{height}+{x}+{y}")
 
     def clear_container(self):
-        """Remove all widgets from container."""
         for widget in self.container.winfo_children():
             widget.destroy()
         self.frames.clear()
 
     def show_login(self):
-        """Show login frame."""
         self.clear_container()
         self.root.title("📚 Bookstore - Login")
         login_frame = LoginFrame(self.container, self)
@@ -67,7 +63,6 @@ class BookstoreApp:
         self.frames['admin'] = dashboard
 
     def show_customer_dashboard(self):
-        """Show customer dashboard."""
         self.clear_container()
         self.root.title(f"📚 Bookstore - {Session.get_full_name()}")
         dashboard = CustomerDashboard(self.container, self)
@@ -75,20 +70,17 @@ class BookstoreApp:
         self.frames['customer'] = dashboard
 
     def logout(self):
-        """Handle logout."""
         if messagebox.askyesno("Logout", "Are you sure you want to logout?"):
             Session.logout()
             self.show_login()
 
     def on_login_success(self):
-        """Called after successful login."""
         if Session.is_admin():
             self.show_admin_dashboard()
         else:
             self.show_customer_dashboard()
 
     def run(self):
-        """Start the application."""
         self.root.mainloop()
 
 

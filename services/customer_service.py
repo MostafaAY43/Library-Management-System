@@ -4,15 +4,6 @@ class CustomerService:
     
     @staticmethod
     def register_customer(username, password, fname, lname, email, phone, address):
-        """
-        Register a new customer.
-        
-        Args:
-            username, password, fname, lname, email, phone, address
-            
-        Returns:
-            Tuple (success: bool, message: str, user_id: int)
-        """
         conn = get_connection()
         if not conn:
             return False, "Database connection failed", None
@@ -58,15 +49,7 @@ class CustomerService:
 
     @staticmethod
     def login(username, password):
-        """
-        Authenticate user.
 
-        Args:
-            username, password
-
-        Returns:
-            Tuple (success: bool, user_data: dict or None, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, None, "Database connection failed"
@@ -104,15 +87,7 @@ class CustomerService:
     
     @staticmethod
     def add_to_cart(customer_id, isbn, quantity):
-        """
-        Add book to shopping cart.
-        
-        Args:
-            customer_id, isbn, quantity
-            
-        Returns:
-            Tuple (success: bool, message: str)
-        """
+
         conn = get_connection()
         if not conn:
             return False, "Database connection failed"
@@ -172,15 +147,7 @@ class CustomerService:
     
     @staticmethod
     def get_cart(customer_id):
-        """
-        Get customer's shopping cart with book details.
-        
-        Args:
-            customer_id
-            
-        Returns:
-            List of cart items with book details
-        """
+
         conn = get_connection()
         if not conn:
             return []
@@ -212,15 +179,6 @@ class CustomerService:
     
     @staticmethod
     def checkout(customer_id, credit_card_number, expiry_date, cvv):
-        """
-        Process customer checkout (MAJOR TRANSACTION).
-        
-        Args:
-            customer_id, credit_card_number, expiry_date, cvv
-            
-        Returns:
-            Tuple (success: bool, order_id: int or None, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, None, "Database connection failed"
@@ -313,17 +271,7 @@ class CustomerService:
 
     @staticmethod
     def remove_from_cart(customer_id, isbn):
-        """
-        entire row removing from cart table
-        Removes a specific book from a customer's shopping cart.
 
-        Args:
-            customer_id (int): The ID of the logged-in customer.
-            isbn (str): The ISBN of the book to remove.
-
-        Returns:
-            tuple: (success: bool, message: str)
-        """
         # 1. Get the connection
         conn = get_connection()
         if not conn:
@@ -363,15 +311,6 @@ class CustomerService:
 
     @staticmethod
     def get_order_history(customer_id):
-        """
-        Fetches all past orders for a specific customer.
-
-        Args:
-            customer_id (int): The ID of the customer
-
-        Returns:
-            list: A list of dictionaries, where each dictionary is one row/item from an order.
-        """
         # 1. Connection
         conn = get_connection()
         if not conn:
@@ -417,16 +356,7 @@ class CustomerService:
 
     @staticmethod
     def clear_cart_on_logout(customer_id):
-        """
-        Deletes all items from the Cart table for a specific customer.
-        This is usually called when the user logs out or completes a purchase.
 
-        Args:
-            customer_id (int): The ID of the customer logging out.
-
-        Returns:
-            tuple: (success: bool, message: str)
-        """
         conn = get_connection()
         if not conn:
             return False, "Database connection failed"
