@@ -55,7 +55,6 @@ class BookstoreApp:
         self.frames['login'] = login_frame
 
     def show_admin_dashboard(self):
-        """Show admin dashboard."""
         self.clear_container()
         self.root.title(f"📚 Bookstore Admin - {Session.get_full_name()}")
         dashboard = AdminDashboard(self.container, self)
